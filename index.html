@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>حاسبة نظام الطاقة الشمسية أوف جريد | Off-Grid Solar Sizing Calculator</title>
+<style>
+:root{--bg:#0f172a;--card:#1e293b;--line:#334155;--tx:#e2e8f0;--mut:#94a3b8;--ac:#f59e0b;--ac2:#22c55e}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",Tahoma,Arial,sans-serif;background:var(--bg);color:var(--tx);line-height:1.6}
+header{padding:28px 16px;text-align:center;background:linear-gradient(135deg,#1e3a8a,#0f172a)}
+header h1{margin:0 0 6px;font-size:1.7rem}header p{margin:0;color:var(--mut)}
+main{max-width:1000px;margin:0 auto;padding:16px;display:grid;gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.card h2{margin:0 0 12px;font-size:1.15rem;color:var(--ac)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+label{display:block;font-size:.85rem;color:var(--mut);margin-bottom:4px}
+input,select{width:100%;padding:8px;border-radius:8px;border:1px solid var(--line);background:#0f172a;color:var(--tx);font-size:1rem}
+table{width:100%;border-collapse:collapse}
+th,td{padding:6px;text-align:center;font-size:.9rem}th{color:var(--mut);font-weight:600}
+td input{padding:6px}
+button{cursor:pointer;border:0;border-radius:8px;padding:9px 14px;font-size:.95rem;font-weight:600}
+.add{background:var(--ac2);color:#052e16}.del{background:#7f1d1d;color:#fff;padding:6px 10px}
+.res{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.box{background:#0f172a;border:1px solid var(--line);border-radius:10px;padding:12px}
+.box small{color:var(--mut);display:block}.box b{display:block;direction:ltr;text-align:right;font-size:1.35rem;color:var(--ac)}
+.box span{display:block;font-size:.8rem;color:var(--mut)}
+.total{font-size:1.5rem;color:var(--ac2)!important}
+.note{font-size:.82rem;color:var(--mut)}
+footer{text-align:center;color:var(--mut);padding:20px;font-size:.85rem}
+.sw{overflow-x:auto}
+</style>
+</head>
+<body>
+<header>
+<h1>☀️ حاسبة نظام الطاقة الشمسية أوف جريد</h1>
+<p>Off-Grid Solar System Sizing Calculator &mdash; أدخل الأحمال واحصل على حجم اللوح والبطارية والشاحن والكابل والتكلفة بالجنيه</p>
+</header>
+<main>
+<section class="card">
+<h2>1) الأحمال | Loads</h2>
+<div class="sw"><table id="loads">
+<thead><tr><th>الجهاز</th><th>القدرة (واط)</th><th>العدد</th><th>ساعات التشغيل/يوم</th><th>Wh/يوم</th><th></th></tr></thead>
+<tbody></tbody></table></div>
+<p><button class="add" onclick="addRow('',0,1,0)">+ إضافة جهاز</button></p>
+</section>
+
+<section class="card">
+<h2>2) إعدادات النظام | System settings</h2>
+<div class="grid">
+<div><label>ساعات الشمس الفعالة (PSH)</label><input id="psh" type="number" step="0.1" value="5.5"></div>
+<div><label>أيام الاستقلالية (بدون شمس)</label><input id="aut" type="number" step="0.5" value="1"></div>
+<div><label>أقصى عمق تفريغ للبطارية DoD %</label><input id="dod" type="number" value="50"></div>
+<div><label>كفاءة الإنفرتر %</label><input id="inv" type="number" value="90"></div>
+<div><label>معامل فقد النظام (حرارة، أتربة، أسلاك) %</label><input id="der" type="number" value="75"></div>
+<div><label>قدرة اللوح الواحد (واط)</label><input id="pw" type="number" value="550"></div>
+<div><label>جهد النظام (فولت)</label><select id="vsel"><option value="0">تلقائي</option><option>12</option><option>24</option><option>48</option></select></div>
+<div><label>جهد البطارية الواحدة (فولت)</label><input id="bv" type="number" value="12"></div>
+<div><label>سعة البطارية الواحدة (Ah)</label><input id="bah" type="number" value="200"></div>
+<div><label>طول الكابل بين الألواح والشاحن (متر، اتجاه واحد)</label><input id="len" type="number" value="10"></div>
+<div><label>أقصى هبوط جهد في الكابل %</label><input id="vd" type="number" step="0.5" value="3"></div>
+</div>
+</section>
+
+<section class="card">
+<h2>3) النتائج | Results</h2>
+<div class="res" id="out"></div>
+<p class="note" id="warn"></p>
+</section>
+
+<section class="card">
+<h2>4) التكلفة التقريبية بالجنيه | Cost (EGP)</h2>
+<p class="note">الأسعار هنا افتراضية للتقدير فقط، عدّلها بأسعار السوق الحالية عندك.</p>
+<div class="grid">
+<div><label>سعر اللوح (ج)</label><input class="pr" id="p_panel" type="number" value="4500"></div>
+<div><label>سعر البطارية (ج)</label><input class="pr" id="p_bat" type="number" value="9000"></div>
+<div><label>سعر شاحن MPPT (ج لكل 10 أمبير تقريباً)</label><input class="pr" id="p_cc" type="number" value="1200"></div>
+<div><label>سعر الإنفرتر (ج لكل 1000 واط)</label><input class="pr" id="p_inv" type="number" value="5000"></div>
+<div><label>سعر الكابل (ج لكل متر لكل 1 مم²)</label><input class="pr" id="p_cab" type="number" value="12"></div>
+<div><label>تركيب وهياكل وملحقات %</label><input class="pr" id="p_misc" type="number" value="15"></div>
+</div>
+<div class="res" id="cost" style="margin-top:12px"></div>
+</section>
+
+<section class="card note">
+<h2>طريقة الحساب | Method</h2>
+<p>الطاقة اليومية = مجموع (قدرة × عدد × ساعات). ثم تُقسم على كفاءة الإنفرتر. حجم الألواح = الطاقة ÷ (PSH × معامل الفقد). سعة البطارية = الطاقة × أيام الاستقلالية ÷ (DoD × جهد النظام). تيار الشاحن = قدرة الألواح ÷ جهد النظام × 1.25. قطر الكابل من هبوط الجهد: A = 2 × ρ × L × I ÷ ΔV (ρ النحاس = 0.0175). هذه حاسبة تقدير أولي لأغراض تعليمية، وليست بديلاً عن تصميم هندسي معتمد.</p>
+</section>
+</main>
+<footer>مشروع دراسي · هندسة الطاقة المتجددة، جامعة طنطا · Mounzer Ahmed</footer>
+<script>
+const $=id=>document.getElementById(id);
+const tb=document.querySelector('#loads tbody');
+function addRow(n,w,q,h){const tr=document.createElement('tr');
+tr.innerHTML=`<td><input value="${n}" placeholder="مثال: لمبة LED"></td><td><input type="number" value="${w}"></td><td><input type="number" value="${q}"></td><td><input type="number" step="0.5" value="${h}"></td><td class="wh">0</td><td><button class="del" onclick="this.closest('tr').remove();calc()">×</button></td>`;
+tr.querySelectorAll('input').forEach(i=>i.addEventListener('input',calc));tb.appendChild(tr);calc();}
+const fmt=x=>Math.round(x).toLocaleString('en-US');
+const SIZES=[1.5,2.5,4,6,10,16,25,35,50,70,95];
+function calc(){
+let wh=0,peak=0;
+tb.querySelectorAll('tr').forEach(tr=>{const v=[...tr.querySelectorAll('input')].map(i=>i.value);
+const w=+v[1]||0,q=+v[2]||0,h=+v[3]||0;const e=w*q*h;tr.querySelector('.wh').textContent=fmt(e);wh+=e;peak+=w*q;});
+const psh=+$('psh').value||1,aut=+$('aut').value||1,dod=(+$('dod').value||50)/100,inv=(+$('inv').value||90)/100,der=(+$('der').value||75)/100,pw=+$('pw').value||550;
+const bv=+$('bv').value||12,bah=+$('bah').value||200,L=+$('len').value||1,vd=(+$('vd').value||3)/100;
+const whI=wh/inv;
+const arrW=whI/(psh*der);
+const np=Math.max(wh?1:0,Math.ceil(arrW/pw));
+const arr=np*pw;
+const invW=peak*1.25;
+let V=+$('vsel').value;
+if(!V)V=invW>3000||arr>2400?48:(invW>1200||arr>800?24:12);
+const batWh=whI*aut/dod;
+const batAh=batWh/V;
+const ser=Math.max(1,Math.round(V/bv));
+const par=Math.max(wh?1:0,Math.ceil(batAh/bah));
+const nb=ser*par;
+const cc=arr/V*1.25;
+const Iarr=arr/V;
+const area=(2*0.0175*L*Iarr)/(V*vd);
+let cab=SIZES.find(s=>s>=area)||SIZES[SIZES.length-1];
+const box=(t,b,s)=>`<div class="box"><small>${t}</small><b>${b}</b><span>${s}</span></div>`;
+$('out').innerHTML=
+box('الطاقة اليومية',fmt(wh)+' Wh','ذروة الأحمال '+fmt(peak)+' واط')+
+box('ألواح شمسية',np+' × '+pw+' W','إجمالي '+fmt(arr)+' واط')+
+box('بنك البطاريات',nb+' بطارية','سعة مطلوبة '+fmt(batAh)+' Ah عند '+V+' V ('+ser+' توالي × '+par+' توازي)')+
+box('شاحن MPPT',Math.ceil(cc)+' A','جهد النظام '+V+' V')+
+box('الإنفرتر',fmt(invW)+' W','ذروة الأحمال × 1.25')+
+box('كابل الألواح',cab+' mm²','هبوط الجهد أقل من '+(vd*100)+'% (المحسوب '+area.toFixed(1)+' مم²)');
+let w='';
+if(!wh)w='أضف أجهزة بقدرة وساعات تشغيل لتظهر النتائج.';
+else if(cab===95&&area>95)w='الكابل المطلوب أكبر من 95 مم²، فكر في رفع جهد النظام.';
+$('warn').textContent=w;
+const P=id=>+$(id).value||0;
+const cp=np*P('p_panel'),cb=nb*P('p_bat'),ccst=Math.ceil(cc/10)*P('p_cc'),ci=Math.ceil(invW/1000)*P('p_inv'),ccab=cab*L*2*P('p_cab');
+const sub=cp+cb+ccst+ci+ccab,misc=sub*P('p_misc')/100,tot=sub+misc;
+$('cost').innerHTML=box('الألواح',fmt(cp)+' ج','')+box('البطاريات',fmt(cb)+' ج','')+box('الشاحن',fmt(ccst)+' ج','')+box('الإنفرتر',fmt(ci)+' ج','')+box('الكابلات',fmt(ccab)+' ج','')+box('تركيب وملحقات',fmt(misc)+' ج','')+
+`<div class="box"><small>الإجمالي التقريبي</small><b class="total">${fmt(tot)} جنيه</b><span>تقدير أولي</span></div>`;
+}
+document.querySelectorAll('input:not(#loads input),select').forEach(i=>i.addEventListener('input',calc));
+[['لمبة LED',10,6,5],['مروحة',50,2,8],['ثلاجة',150,1,10],['تلفزيون',80,1,5],['لاب توب',65,1,6],['شحن موبايلات',10,3,3]].forEach(r=>addRow(...r));
+</script>
+</body>
+</html>
